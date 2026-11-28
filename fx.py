@@ -15,7 +15,3 @@ def rate_to_chf(currency: str, day: str) -> float:
                         params={"base": currency, "symbols": "CHF"}, timeout=8)
     resp.raise_for_status()  # stop with an error if the API didn't answer properly
     return resp.json()["rates"]["CHF"]
-
-
-def to_chf(amount: float, currency: str, day: str) -> float:
-    return round(amount * rate_to_chf(currency, day), 2)
