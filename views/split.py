@@ -26,6 +26,20 @@ c1, c2 = st.columns(2)
 c1.metric("Spent together", f"CHF {spending['amount_chf'].sum():,.2f}", border=True)
 c2.metric("Open payments", len(transfers), border=True)
 
+# ---------- who pays whom: always visible, it's the thing you act on ----------
+st.subheader("Who pays whom?")
+if not transfers:
+    st.caption("All settled up. 🎉")
+for i, (frm, to, value) in enumerate(transfers):
+    a, b = st.columns([3, 1])
+    a.write(f"**{names.get(frm, '?')}** → **{names.get(to, '?')}**: CHF {value:,.2f}")
+    if b.button("Paid", key=f"paid-{i}"):
+        # booked like an expense that the debtor paid for the creditor alone: both balances move to zero
+        db.run("INSERT INTO expenses (title, category, date, amount, currency, amount_chf, payer, shared_by) "
+               "VALUES (?, ?, ?, ?, 'CHF', ?, ?, ?)",
+               (f"{names[frm]} paid back {names[to]}", SETTLEMENT, date.today().isoformat(), value, value, frm, str(to)))
+        st.rerun()
+
 # ---------- new expense ----------
 n = st.session_state.setdefault("form_n", 0)  # goes up after each save: new keys = empty fields
 with st.expander("➕ New expense", expanded=expenses.empty):
@@ -58,48 +72,38 @@ with st.expander("➕ New expense", expanded=expenses.empty):
             st.session_state["form_n"] += 1
             st.rerun()
 
-left, right = st.columns(2, gap="large")
+# ---------- charts and balances: folded away until you open them ----------
+with st.expander("📊 Charts & balances"):
+    left, right = st.columns(2, gap="large")
 
-# ---------- charts ----------
-with left:
-    st.subheader("Where does our money go?")
-    if spending.empty:
-        st.caption("No expenses yet.")
-    else:
-        per_month = spending.groupby(spending["date"].str[:7])["amount_chf"].sum()  # '2026-11-04' -> '2026-11'
-        st.bar_chart(per_month, x_label="Month", y_label="CHF")
-        totals = spending.groupby("category")["amount_chf"].sum().sort_values(ascending=False)
-        st.dataframe(totals.rename("CHF").round(2))
+    with left:
+        st.subheader("Where does our money go?")
+        if spending.empty:
+            st.caption("No expenses yet.")
+        else:
+            per_month = spending.groupby(spending["date"].str[:7])["amount_chf"].sum()  # '2026-11-04' -> '2026-11'
+            st.bar_chart(per_month, x_label="Month", y_label="CHF")
+            totals = spending.groupby("category")["amount_chf"].sum().sort_values(ascending=False)
+            st.dataframe(totals.rename("CHF").round(2))
 
-with right:
-    st.subheader("Balances")
-    st.bar_chart(pd.DataFrame({"Person": [names.get(m, "Former flatmate") for m in bal],
-                               "CHF": [round(v, 2) for v in bal.values()]}),
-                 x="Person", y="CHF", horizontal=True)
-    st.caption("Plus = gets money back, minus = owes money.")
-
-    st.subheader("Who pays whom?")
-    if not transfers:
-        st.caption("All settled up. 🎉")
-    for i, (frm, to, value) in enumerate(transfers):
-        a, b = st.columns([3, 1])
-        a.write(f"**{names.get(frm, '?')}** → **{names.get(to, '?')}**: CHF {value:,.2f}")
-        if b.button("Paid", key=f"paid-{i}"):
-            # booked like an expense that the debtor paid for the creditor alone: both balances move to zero
-            db.run("INSERT INTO expenses (title, category, date, amount, currency, amount_chf, payer, shared_by) "
-                   "VALUES (?, ?, ?, ?, 'CHF', ?, ?, ?)",
-                   (f"{names[frm]} paid back {names[to]}", SETTLEMENT, date.today().isoformat(), value, value, frm, str(to)))
-            st.rerun()
+    with right:
+        st.subheader("Balances")
+        st.bar_chart(pd.DataFrame({"Person": [names.get(m, "Former flatmate") for m in bal],
+                                   "CHF": [round(v, 2) for v in bal.values()]}),
+                     x="Person", y="CHF", horizontal=True)
+        st.caption("Plus = gets money back, minus = owes money.")
 
 # ---------- list of all expenses ----------
-st.subheader("All expenses")
-for e in expenses.itertuples():
-    a, b, c = st.columns([4, 2, 0.5])
-    who = ", ".join(names.get(m, "?") for m in logic.ids(e.shared_by))
-    a.write(f"**{e.title}** · {e.category} · {e.date}  \n{names.get(e.payer, '?')} paid for {who}")
-    b.markdown(f"**CHF {e.amount_chf:,.2f}**")
-    if e.currency != "CHF":  # paid in another currency: show what was paid and the rate used
-        b.caption(f"{e.currency} {e.amount:,.2f} · 1 {e.currency} = {e.amount_chf / e.amount:.4f} CHF")
-    if c.button("✕", key=f"del-{e.id}", help="Delete"):
-        db.run("DELETE FROM expenses WHERE id = ?", (e.id,))
-        st.rerun()
+# the label stays the same on every run, otherwise Streamlit would fold the box shut after each delete
+with st.expander("🧾 All expenses"):
+    st.caption(f"{len(expenses)} entries, newest first")
+    for e in expenses.itertuples():
+        a, b, c = st.columns([4, 2, 0.5])
+        who = ", ".join(names.get(m, "?") for m in logic.ids(e.shared_by))
+        a.write(f"**{e.title}** · {e.category} · {e.date}  \n{names.get(e.payer, '?')} paid for {who}")
+        b.markdown(f"**CHF {e.amount_chf:,.2f}**")
+        if e.currency != "CHF":  # paid in another currency: show what was paid and the rate used
+            b.caption(f"{e.currency} {e.amount:,.2f} · 1 {e.currency} = {e.amount_chf / e.amount:.4f} CHF")
+        if c.button("✕", key=f"del-{e.id}", help="Delete"):
+            db.run("DELETE FROM expenses WHERE id = ?", (e.id,))
+            st.rerun()
