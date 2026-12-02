@@ -1,21 +1,23 @@
-# Colours of the app: HSG green and white.
-
+# Colours and fonts of the app: warm cream, sage-green sidebar, HSG green as the accent.
 
 [theme]
 base = "light"
 primaryColor = "#00802F"                  # buttons, ticked boxes, selected items, sliders
-backgroundColor = "#FFFFFF"               # page
-secondaryBackgroundColor = "#E9F4EC"      # input fields and boxes, light green
-textColor = "#0F3D22"                     # text and headings, very dark green
+backgroundColor = "#FBF7F0"               # page, warm cream
+secondaryBackgroundColor = "#FFFFFF"      # input fields and boxes
+textColor = "#2A2622"                     # text and headings, warm dark grey
 linkColor = "#00802F"
-borderColor = "#BFDDC9"
+borderColor = "#E8DFD2"                   # soft borders
 showWidgetBorder = true
-dataframeHeaderBackgroundColor = "#D5EBDC"
-chartCategoricalColors = ["#00802F", "#8E6CC0"]   # charts in green
+baseRadius = "16px"                       # rounder corners
+dataframeHeaderBackgroundColor = "#F3EDE3"
+chartCategoricalColors = ["#00802F", "#C2703D"]   # charts: green and terracotta
+font = "Nunito:https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap, sans-serif"
+headingFont = "Fraunces:https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap, serif"
 
 [theme.sidebar]
-backgroundColor = "#00802F"               # green sidebar
-secondaryBackgroundColor = "#0E8F3C"
-textColor = "#FFFFFF"
-primaryColor = "#00501D"                  # dark green name chips, readable on the green
-borderColor = "#3DA163"
+backgroundColor = "#DDE8DF"               # sage green
+secondaryBackgroundColor = "#EEF4EF"
+textColor = "#2A2622"
+primaryColor = "#00802F"                  # name chips
+borderColor = "#C9D8CC"
