@@ -2,7 +2,7 @@
 
 #
 # Order of work on this page:
-# 1. filters (search, cuisine, time) -> 2. hard rules (diet, allergies, dislikes) remove recipes
+# 1. filters (search, course, cuisine) -> 2. hard rules (diet, allergies, dislikes) remove recipes
 # -> 3. the ML model ranks what is left -> 4. show the suggestions, ratings and what the model learned.
 import os
 from datetime import date
@@ -21,23 +21,20 @@ COURSES = {"main": "Main dishes", "soup": "Soups & stews", "salad": "Salads", "s
            "drinks": "Drinks", "other": "Other (sauces, preserves …)"}
 
 
-@st.cache_data  # read the CSV files once, not on every click
+@st.cache_data  # read the CSV file once, not on every click
 def load_recipes() -> pd.DataFrame:
-    """Our 45 hand-picked recipes first, then about 22,000 from the Allrecipes dataset (see README)."""
-    own = pd.read_csv(os.path.join(DATA, "recipes.csv"))
-    # .csv.gz = a gzip-compressed CSV (5.7 MB instead of 30 MB); pandas unpacks it by itself
-    big = pd.read_csv(os.path.join(DATA, "allrecipes.csv.gz"))
-    # one table with the same columns; ignore_index numbers the rows 0, 1, 2, ... again
-    return pd.concat([own, big], ignore_index=True)
+    """About 25,000 recipes from the Kaggle dataset "Recipes Dataset: 64k Dishes" (see README)."""
+    # .csv.gz = a gzip-compressed CSV; pandas unpacks it by itself. tools/make_recipe_csv.py built this file.
+    return pd.read_csv(os.path.join(DATA, "recipes.csv.gz"))
 
 
-@st.cache_data  # turning 22,000 recipes into numbers takes a moment, so only do it once
+@st.cache_data  # turning 25,000 recipes into numbers takes a moment, so only do it once
 def load_features() -> pd.DataFrame:
     return ml.features(load_recipes())
 
 
 st.title("🍝 Cooking")
-recipes = load_recipes()  # columns: id, name, course, cuisine, diet, minutes, allergens, tags, ingredients, steps
+recipes = load_recipes()  # columns: id, name, course, cuisine, diet, allergens, tags, description, ingredients, steps
 members = db.members()
 names = dict(zip(members["id"], members["name"]))
 # only the people ticked in the sidebar (app.py stores their ids in st.session_state["home"])
@@ -48,13 +45,14 @@ if not at_table:
     st.info("Nobody is home today. Pick who's eating in the sidebar.")
     st.stop()  # nothing to suggest: end the page here
 st.write("**At the table today:** " + ", ".join(p["name"] for p in at_table))
+st.caption("Diet, allergens and cuisine of the recipes were estimated from the ingredients. "
+           "Check the ingredients if someone has an allergy.")
 
 # ---------- filters ----------
-a, b, c, d = st.columns([2, 1, 1, 1])  # four columns side by side, the first twice as wide
-query = a.text_input("Search", placeholder="e.g. pasta, curry, quick")
+a, b, c = st.columns([2, 1, 1])  # three columns side by side, the first twice as wide
+query = a.text_input("Search", placeholder="e.g. pasta, curry, chicken")
 course = b.selectbox("Course", list(COURSES), format_func=COURSES.get)  # first entry "main" is preselected
 cuisine = c.selectbox("Cuisine", ["all"] + sorted(recipes["cuisine"].unique()))
-max_minutes = d.selectbox("Max. time", [0, 20, 30, 45, 60], format_func=lambda t: "any" if t == 0 else f"{t} min")
 
 # each filter keeps only the matching rows (boolean indexing: df[condition])
 shown = recipes[recipes["course"] == course]
@@ -64,8 +62,6 @@ if query:
     shown = shown[text.str.contains(query.lower(), regex=False)]
 if cuisine != "all":
     shown = shown[shown["cuisine"] == cuisine]
-if max_minutes:  # 0 means "any", and 0 counts as False
-    shown = shown[shown["minutes"] <= max_minutes]
 
 # ---------- hard rules first: diet, allergies, dislikes ----------
 # reasons = {recipe id: list of reasons why it doesn't work}; an empty list means it suits everyone
@@ -103,9 +99,12 @@ fits = fits.sort_values("score", ascending=False)  # best first
 
 # ---------- week plan: 5 good dinners, each from a different cuisine, saved for the whole flat ----------
 def show_recipe(r):
-    """Ingredients and method side by side (in the CSV, ingredients are separated by "; " and steps by " | ")."""
+    """Short description, then ingredients and method side by side
+    (in the CSV, ingredients are separated by "; " and steps by " | ")."""
+    if isinstance(r["description"], str):  # an empty CSV cell is read as NaN (a float), not as text
+        st.markdown(f"_{r['description']}_")  # _text_ = italic
     a, b = st.columns([1, 1.4])
-    a.markdown("**Ingredients (4 servings)**\n" + "\n".join(f"- {i}" for i in r["ingredients"].split("; ")))
+    a.markdown("**Ingredients**\n" + "\n".join(f"- {i}" for i in r["ingredients"].split("; ")))
     b.markdown("**Method**\n" + "\n".join(f"{n}. {s}" for n, s in enumerate(r["steps"].split(" | "), 1)))
 
 
@@ -156,7 +155,7 @@ with st.expander("🗓️ **Our week**", expanded=True):  # own box that can be 
         dish_names = {i: f"{n} · expected ⭐ {sc:.1f}" for i, n, sc in zip(fits["id"], fits["name"], fits["score"])}
         dish_names.update({i: f"❤️ {dish_names[i].split(' · ')[0]} · favourite of {', '.join(who)}" for i, who in favs.items()})
         for r in plan.to_dict("records"):
-            with st.expander(f"**{['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][r['pos']]}:** {r['name']} · {r['minutes']} min · {r['cuisine']}"):
+            with st.expander(f"**{['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][r['pos']]}:** {r['name']} · {r['cuisine']}"):
                 st.selectbox("Change dish", options, index=None, placeholder="Type to search another dish …",
                              format_func=dish_names.get, key=f"swap-{r['pos']}", on_change=swap, args=(r["pos"], f"swap-{r['pos']}"))
                 show_recipe(r)
@@ -182,12 +181,9 @@ cards = pd.concat([new, fits.drop(new.index)]).head(SHOW + 1)  # 'something new'
 # ---------- the suggestions: one expandable box per recipe ----------
 for r in cards.to_dict("records"):
     label = "🎲 **Something new:** " if r["id"] in new["id"].values else ""
-    with st.expander(f"{label}**{r['name']}** · ⭐ {r['score']:.1f} · {r['minutes']} min · {r['diet']} · {r['cuisine']}"):
+    with st.expander(f"{label}**{r['name']}** · ⭐ {r['score']:.1f} · {r['diet']} · {r['cuisine']}"):
         if isinstance(r["allergens"], str):  # an empty CSV cell is read as NaN (a float), not as text
             st.caption("Contains: " + r["allergens"].replace(",", ", "))
-        if r["id"].startswith("ar-"):  # recipes from the Allrecipes dataset have ids like 'ar-123'
-            st.caption("From the Allrecipes dataset: diet, allergens and cuisine were estimated from the ingredients. "
-                       "Check the ingredients if someone has an allergy.")
         show_recipe(r)
 
         # every widget needs a unique key, otherwise Streamlit can't tell the buttons of different recipes apart
