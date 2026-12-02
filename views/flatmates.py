@@ -7,7 +7,7 @@ import logic
 
 # dict: stored value -> text shown in the app
 DIETS = {"any": "Eats everything", "pesce": "Pescatarian", "veg": "Vegetarian", "vegan": "Vegan"}
-# must be spelled like the allergens in data/recipes.csv, because logic.blockers() compares them
+# must be spelled like the allergens in data/recipes.csv.gz, because logic.blockers() compares them
 ALLERGIES = ["Gluten", "Lactose", "Egg", "Nuts", "Soy", "Fish", "Shellfish", "Sesame"]
 CUISINES = ["italian", "asian", "indian", "middle eastern", "mexican", "german", "mediterranean", "french",
             "american", "african"]
