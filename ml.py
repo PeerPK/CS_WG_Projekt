@@ -1,6 +1,6 @@
 """Machine learning: predict how much a flatmate will like a recipe, from the dishes they rated before.
 
-1. Every recipe becomes a row of numbers (features): one 0/1 column per cuisine, diet and tag, plus cooking time.
+1. Every recipe becomes a row of numbers (features): one 0/1 column per cuisine, diet and tag.
 2. For each person, a ridge regression learns one weight per column from their ratings (1-10).
    Ridge = linear regression with a "brake": with only a few ratings it keeps the weights small
    instead of jumping to extreme conclusions (less overfitting).
@@ -9,7 +9,7 @@
 
 #
 # The idea in one example: if Peer gives high ratings to Indian dishes and low ones to long oven dishes,
-# the model learns a positive weight for "cuisine_indian" and a negative one for "hours".
+# the model learns a positive weight for "cuisine_indian" and a negative one for "tag_casseroles".
 # Predicted rating of a recipe = intercept + sum of (weight * value) over all columns.
 import pandas as pd
 from sklearn.linear_model import Ridge  # scikit-learn: the standard Python library for machine learning
@@ -26,9 +26,6 @@ def features(recipes: pd.DataFrame) -> pd.DataFrame:
     # tags are a comma-separated list ("pasta,classic"), so one recipe can have several tag columns = 1
     tags = recipes["tags"].fillna("").str.get_dummies(sep=",").add_prefix("tag_")  # e.g. tag_quick
     X = pd.concat([X, tags], axis=1)  # axis=1: put the tag columns next to the others
-    # hours instead of minutes keeps the number in a similar range as 0/1; anything over 4 hours (bread dough,
-    # marinating overnight) counts as 4, otherwise a few 100-hour recipes would dominate this column
-    X["hours"] = recipes["minutes"].clip(upper=240) / 60
     X.index = recipes["id"]  # rows are found by recipe id, e.g. X.loc["bolo"]
     return X.drop(columns="tag_", errors="ignore")  # 'tag_' only means 'has no tags'
 
@@ -55,8 +52,7 @@ def weights(model, X: pd.DataFrame) -> pd.Series:
     """The learned weight of every property, with readable names, e.g. 'cuisine: indian' -> +1.2.
     Positive = makes this person's predicted rating higher, negative = lower. Used for the chart in cooking.py."""
     # model.coef_ holds one number per column of X, in the same order as X.columns
-    label = lambda col: (col.replace("cuisine_", "cuisine: ").replace("diet_", "diet: ").replace("tag_", "tag: ")
-                         .replace("hours", "cooking time (per hour)"))
+    label = lambda col: (col.replace("cuisine_", "cuisine: ").replace("diet_", "diet: ").replace("tag_", "tag: "))
     return pd.Series(model.coef_, index=[label(c) for c in X.columns]).sort_values()
 
 
@@ -71,17 +67,12 @@ def explain(model, X: pd.DataFrame, k: int = 3) -> tuple[list, list]:
 
 
 DIETS = {"meat": "dishes with meat", "pesce": "fish dishes", "veg": "vegetarian dishes", "vegan": "vegan dishes"}
-TAGS = {"quick": "quick dishes", "cheap": "cheap dishes", "comfort": "comfort food", "oven": "oven dishes",
-        "sharing": "dishes to share", "spicy": "spicy food", "classic": "classic dishes", "one pot": "one-pot dishes",
-        "wok": "wok dishes", "mild": "mild dishes"}
 
 
 def friendly(col: str) -> str:
-    """Column name -> words a flatmate understands: 'cuisine_indian' -> 'Indian food', 'tag_quick' -> 'quick dishes'."""
+    """Column name -> words a flatmate understands: 'cuisine_indian' -> 'Indian food', 'tag_cakes' -> 'cakes'."""
     if col.startswith("cuisine_"):
         return "dishes from other cuisines" if col == "cuisine_other" else col[8:].title() + " food"
     if col.startswith("diet_"):
         return DIETS[col[5:]]
-    if col == "hours":
-        return "dishes that take longer"
-    return TAGS.get(col[4:], col[4:])  # other tags are already words, e.g. 'pasta', 'curry'
+    return col[4:]  # tags are already words, e.g. 'cakes', 'comfort food'
