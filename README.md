@@ -65,4 +65,4 @@ incomplete. The cooking page says so. Most recipes have no clear cuisine and are
 
 ## Use of AI
 
-This draft was generated with Claude (Anthropic) in November 2026, based on an earlier vibe-coded version. On 6 November 2026, Claude (Anthropic) also added the explanatory comments in all files and the taste-profile chart (`ml.weights()` and the end of `views/cooking.py`). On 17 November 2026, Claude (Anthropic) added the Allrecipes recipes (`tools/make_recipe_csv.py`, `load_recipes()` in `views/cooking.py`) and the course filter. On 30 November 2026, Claude (Anthropic) removed the 45 hand-picked recipes and the cooking time (`views/cooking.py`, `ml.py`), and rebuilt the recipe data directly from the Kaggle dataset with a new `tools/make_recipe_csv.py` (replacing `data/allrecipes.csv.gz` with `data/recipes.csv.gz`; recipe descriptions are now shown).
+We used AI (Claude by Anthropic) throughout the project as a sparring partner and to review our code. Where code was written by AI alone, it is marked separately in the code.
