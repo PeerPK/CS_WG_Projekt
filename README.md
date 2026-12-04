@@ -7,7 +7,7 @@ A Streamlit app for a flat share: split costs fairly, organise chores and shoppi
 You need Python 3.10 or newer.
 
 ```bash
-cd wg-simple
+CS_WG_Projekt
 python -m venv .venv
 # Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
@@ -21,10 +21,9 @@ Tests for the money and cooking rules: `python -m pytest`
 | Requirement | Where |
 |---|---|
 | Data via API / database | ECB exchange rates via the Frankfurter API (`fx.py`), SQLite database (`db.py`), about 25,000 recipes from Kaggle (`data/recipes.csv.gz`) |
-| Visualisation | Fair Split: spending per month and category, balances per person · Cooking: taste profile per flatmate (learned model weights) |
+| Visualisation | Fair Split: spending per month and category, balances per person |
 | User interaction | Every page: forms, filters, ratings, ticking off chores and items |
-| Machine learning | `ml.py`: one ridge regression per flatmate predicts ratings from cuisine, diet and tags |
-
+| Machine learning | `ml.py`: one ridge regression per flatmate learns from their ratings (1–10) which cuisines, diets, tags and ingredients they like and predicts a rating for every recipe; the cooking page ranks the suggestions and the week plan with it |
 ## Files
 
 | File | Contents |
