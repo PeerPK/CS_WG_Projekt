@@ -17,7 +17,7 @@ INGREDIENTS = ("chicken beef bacon sausage salmon tuna shrimp tofu egg cheese ch
 
 DIETS = {"meat": "dishes with meat", "pesce": "fish dishes", "veg": "vegetarian dishes", "vegan": "vegan dishes"}
 
-
+# Idea: our own. Implementation: written with help from Claude.
 def features(recipes: pd.DataFrame) -> pd.DataFrame:
     """Recipes -> 0/1 feature matrix, indexed by recipe id."""
     X = pd.get_dummies(recipes[["cuisine", "diet"]], dtype=float)
@@ -29,7 +29,7 @@ def features(recipes: pd.DataFrame) -> pd.DataFrame:
     X.index = recipes["id"]
     return X.drop(columns="tag_", errors="ignore")  # empty tag column, if there is one
 
-
+# Written by us; Claude only used for error checking and tidying up the comments.
 def train(ratings: pd.DataFrame, X: pd.DataFrame):
     """Fit a model on one person's ratings (columns recipe, score). None if there are too few."""
     ratings = ratings[ratings["recipe"].isin(X.index)]  # skip deleted recipes
@@ -39,19 +39,19 @@ def train(ratings: pd.DataFrame, X: pd.DataFrame):
     model.fit(X.loc[ratings["recipe"]], ratings["score"])
     return model
 
-
+# Written by us; Claude only used for error checking and tidying up the comments.
 def predict(model, X: pd.DataFrame) -> pd.Series:
     # linear model can go below 1 or above 10
     return pd.Series(model.predict(X), index=X.index).clip(1, 10)
 
-
+# Idea: our own. Implementation: written with help from Claude.
 def weights(model, X: pd.DataFrame) -> pd.Series:
     """Weight per feature with readable labels, for the chart in cooking.py."""
     def label(col):
         return col.replace("cuisine_", "cuisine: ").replace("diet_", "diet: ").replace("tag_", "tag: ")
     return pd.Series(model.coef_, index=[label(c) for c in X.columns]).sort_values()
 
-
+# Written by us; Claude only used for error checking and tidying up the comments.
 def explain(model, X: pd.DataFrame, k: int = 3) -> tuple[list, list]:
     """Top k likes and dislikes, ignoring weights between -0.1 and 0.1."""
     coefs = pd.Series(model.coef_, index=X.columns).sort_values()
@@ -59,11 +59,11 @@ def explain(model, X: pd.DataFrame, k: int = 3) -> tuple[list, list]:
     dislikes = [friendly(c) for c, w in coefs.items() if w < -0.1][:k]
     return likes, dislikes
 
-
+# Written by us; Claude only used for error checking and tidying up the comments.
 def friendly(col: str) -> str:
     """'cuisine_indian' -> 'Indian food', 'tag_cakes' -> 'cakes'"""
     if col.startswith("cuisine_"):
         return "dishes from other cuisines" if col == "cuisine_other" else col[8:].title() + " food"
     if col.startswith("diet_"):
         return DIETS[col[5:]]
-    return col[4:]  # tag_... / ing_...
+    return col[4:]  
