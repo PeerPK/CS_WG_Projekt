@@ -1,6 +1,6 @@
 """Machine learning: predict how much a flatmate will like a recipe, from the dishes they rated before.
 
-1. Every recipe becomes a row of numbers (features): one 0/1 column per cuisine, diet and tag.
+1. Every recipe becomes a row of numbers (features): one 0/1 column per cuisine, diet, tag and ingredient.
 2. For each person, a ridge regression learns one weight per column from their ratings (1-10).
    Ridge = linear regression with a "brake": with only a few ratings it keeps the weights small
    instead of jumping to extreme conclusions (less overfitting).
@@ -16,6 +16,10 @@ from sklearn.linear_model import Ridge  # scikit-learn: the standard Python libr
 
 MIN_RATINGS = 3   # fewer ratings than this: nothing sensible to learn yet
 NEUTRAL = 5.5     # middle of the 1-10 scale, used when there is no model
+INGREDIENTS = ("chicken beef bacon sausage salmon tuna shrimp tofu egg cheese cheddar parmesan mozzarella feta "
+               "cream yogurt mushroom garlic onion tomato chili ginger coconut cilantro basil lemon olives spinach potato "
+               "rice pasta spaghetti noodle bean lentil chickpea avocado broccoli eggplant zucchini carrot pumpkin peanut "
+               "honey chocolate curry").split()  # words the model can learn likes and dislikes for
 
 
 def features(recipes: pd.DataFrame) -> pd.DataFrame:
@@ -25,7 +29,10 @@ def features(recipes: pd.DataFrame) -> pd.DataFrame:
     X = pd.get_dummies(recipes[["cuisine", "diet"]], dtype=float)        # e.g. cuisine_italian = 1 or 0
     # tags are a comma-separated list ("pasta,classic"), so one recipe can have several tag columns = 1
     tags = recipes["tags"].fillna("").str.get_dummies(sep=",").add_prefix("tag_")  # e.g. tag_quick
-    X = pd.concat([X, tags], axis=1)  # axis=1: put the tag columns next to the others
+    # ingredients: ing_mushroom = 1 if the recipe contains mushrooms ('mushroom', 'Mushrooms', ...), otherwise 0
+    ing = pd.DataFrame({"ing_" + w: recipes["ingredients"].str.contains(rf"\b{w}(?:e?s)?\b", case=False, na=False)
+                        for w in INGREDIENTS}, dtype=float)
+    X = pd.concat([X, tags, ing], axis=1)  # axis=1: put the tag and ingredient columns next to the others
     X.index = recipes["id"]  # rows are found by recipe id, e.g. X.loc["bolo"]
     return X.drop(columns="tag_", errors="ignore")  # 'tag_' only means 'has no tags'
 
@@ -75,4 +82,4 @@ def friendly(col: str) -> str:
         return "dishes from other cuisines" if col == "cuisine_other" else col[8:].title() + " food"
     if col.startswith("diet_"):
         return DIETS[col[5:]]
-    return col[4:]  # tags are already words, e.g. 'cakes', 'comfort food'
+    return col[4:]  # tags and ingredients are already words, e.g. 'cakes' (tag_cakes), 'mushroom' (ing_mushroom)
