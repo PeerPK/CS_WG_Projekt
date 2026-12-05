@@ -1,7 +1,8 @@
 """Database: one SQLite file (wg.sqlite) with one table per kind of data.
-#following code is created by claude AI
+
 Lists (who shares an expense, allergies, ...) are stored as comma-separated text, e.g. "1,3".
 """
+#following code is created by claude AI
 
 
 import os                      # Werkzeug Dateien und Ordner 
