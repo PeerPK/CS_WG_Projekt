@@ -1,5 +1,5 @@
 """Cooking: recipes that suit everyone at home, ranked by what the app has learned from your ratings."""
-
+# Idea: our own. Implementation: written with help from Claude (Anthropic, AI).
 #
 # Order of work on this page:
 # 1. filters (search, course, cuisine) -> 2. hard rules (diet, allergies, dislikes) remove recipes
