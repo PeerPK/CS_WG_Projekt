@@ -1,5 +1,5 @@
 """House: cleaning rota that passes chores on automatically, and a shared shopping list."""
-
+# Idea: our own. Implementation: written with help from Claude.
 from datetime import date, timedelta  # timedelta = a duration, e.g. timedelta(days=7)
 
 import streamlit as st

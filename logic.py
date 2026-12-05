@@ -1,5 +1,5 @@
 """The rules of the app as plain functions: no Streamlit, no database, so they are easy to test."""
-
+#following code is created by claude AI
 import re
 
 

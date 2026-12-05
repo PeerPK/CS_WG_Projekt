@@ -1,5 +1,5 @@
 """Flatmates: food preferences of each person, adding and removing flatmates."""
-
+#following code is created by claude AI
 import streamlit as st
 
 import db

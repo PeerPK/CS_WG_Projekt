@@ -2,6 +2,7 @@
 
 Sets up the flat on first start, shows "Who's home today?" in the sidebar and switches between the pages in views/.
 """
+# Idea: our own. Implementation: written with help from Claude.
 
 import streamlit as st
 
