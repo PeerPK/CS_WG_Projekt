@@ -1,4 +1,5 @@
 """Fair Split: enter expenses, see where the money goes, who owes whom, and settle up."""
+# Idea: our own. Implementation: written with help from Claude (Anthropic, AI).
 
 from datetime import date
 
