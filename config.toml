@@ -1,6 +1,6 @@
 # Colours of the app: HSG green and white.
 
-# #00802F is close to the HSG green; if you have the official value, replace it here.
+# #00802F is close to the HSG green
 
 [theme]
 base = "light"
