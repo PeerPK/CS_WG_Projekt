@@ -1,4 +1,4 @@
-# WG Organizer (simplified draft)
+# WG Organizer
 
 A Streamlit app for a flat share: split costs fairly, organise chores and shopping, and find dishes everyone at home can eat. It learns from your ratings what each flatmate likes.
 
