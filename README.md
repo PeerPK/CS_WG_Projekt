@@ -7,7 +7,8 @@ A Streamlit app for a flat share: split costs fairly, organise chores and shoppi
 You need Python 3.10 or newer.
 
 ```bash
-CS_WG_Projekt
+git clone https://github.com/PeerPK/CS_WG_Projekt.git
+cd CS_WG_Projekt
 python -m venv .venv
 # Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
