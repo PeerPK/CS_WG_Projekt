@@ -12,12 +12,12 @@ st.set_page_config(page_title="WG Organizer", page_icon="🏠", layout="wide")
 
 members = db.members()
 
-# First start: nobody lives here yet -> ask for the names and stop until that's done
+# First start: nobody lives here yet -> asking for the names and stop until names are given
 if members.empty:
     st.title("🏠 WG Organizer")
     st.subheader("Who lives in your flat?")
     with st.form("setup"):
-        names = st.text_input("Names, separated by commas", placeholder="Oskar, Peer, Mira, Layla")
+        names = st.text_input("Names, separated by commas", placeholder="Oskar, Peer, Bene, Leo")
         if st.form_submit_button("Create flat", type="primary"):
             for name in [n.strip() for n in names.split(",") if n.strip()]:
                 db.run("INSERT INTO members (name) VALUES (?)", (name,))
