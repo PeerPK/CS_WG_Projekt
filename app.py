@@ -19,8 +19,8 @@ if members.empty:
     with st.form("setup"):
         names = st.text_input("Names, separated by commas", placeholder="Oskar, Peer, Bene, Leo")
         if st.form_submit_button("Create flat", type="primary"):
-            for name in [n.strip() for n in names.split(",") if n.strip()]:
-                db.run("INSERT INTO members (name) VALUES (?)", (name,))
+            for name in [n.strip() for n in names.split(",") if n.strip()]:     #clears all spaces
+                db.run("INSERT INTO members (name) VALUES (?)", (name,))        # saves each name in members table
             st.rerun()
     st.stop()
 
