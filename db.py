@@ -90,7 +90,8 @@ def table(sql: str, params=()) -> pd.DataFrame:
 
 def members() -> pd.DataFrame:
     """All flatmates, in the order they were added (= order of the cleaning rota)."""
-    return table("SELECT * FROM members ORDER BY id")
+    return table("SELECT * FROM members ORDER BY id") 
+    
 
 
 def names() -> dict:
