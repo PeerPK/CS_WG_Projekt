@@ -24,13 +24,13 @@ if members.empty:
             st.rerun()
     st.stop()
 
-# Sidebar on every page: who is home today. Cooking suggestions only consider these people.
+# Sidebar on every page: who is home today. Cooking suggestions only considers members that are at home.
 with st.sidebar:
     all_ids = list(members["id"])
     # keep the earlier choice, drop people who moved out, and count new flatmates as home
-    new = [m for m in all_ids if m not in st.session_state.get("known", [])]
+    new = [m for m in all_ids if m not in st.session_state.get("known", [])]     #
     st.session_state["home"] = [m for m in st.session_state.get("home", []) if m in all_ids] + new
-    st.session_state["known"] = all_ids
+    st.session_state["known"] = all_ids  
     st.multiselect("Who's home today?", all_ids, key="home", format_func=dict(zip(members["id"], members["name"])).get)
 
 page = st.navigation([
