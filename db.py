@@ -5,19 +5,19 @@ Lists (who shares an expense, allergies, ...) are stored as comma-separated text
 # Idea: our own. Implementation: written with help from Claude (Anthropic, AI).
 
 
-import os                      # Werkzeug Dateien und Ordner 
-import sqlite3                 # Datenbank
+import os                   
+import sqlite3                 # Database
 
-import pandas as pd            # Tabellenwerkzueg, pd als Abkürzung
+import pandas as pd            # tabletool
 
 # Where the database file lives: next to this file, unless the environment variable WG_DB says otherwise.
 # os.path.abspath(__file__) = full path of db.py, dirname = its folder.
 DB_PATH = os.environ.get("WG_DB", os.path.join(os.path.dirname(os.path.abspath(__file__)), "wg.sqlite"))
 
-# The structure of all tables (SQL). "IF NOT EXISTS" makes it safe to run this on every start:
-# existing tables and their data are left alone. Text after -- is an SQL comment.
+# The structure of all tables (SQL). "IF NOT EXISTS" makes it safe to run this on every start
+# existing tables and their data are left alone. Text after -- is  SQL comment
 # INTEGER PRIMARY KEY AUTOINCREMENT = sqlite gives every new row a unique number (1, 2, 3, ...) by itself.
-# """ Text merhere Zeilen 
+# 
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (
@@ -61,10 +61,10 @@ CREATE TABLE IF NOT EXISTS shopping (
 CREATE TABLE IF NOT EXISTS plan (pos INTEGER PRIMARY KEY, recipe TEXT);  -- week plan: pos 0 = Monday, recipe = id
 """
 
-# Tabelle wird einmal geabut, wenn die APp startet
-# (this code runs when another file does "import db"; Python imports a module only once per process)
-_con = sqlite3.connect(DB_PATH) #connection -> öffnet wg.sqlite, gibt es sie nicht wird soe angelegt
-_con.executescript(SCHEMA)  # executescript führt mehreree SQL statements gleichzeitgig aus 
+# table is built once, when app starts
+# this code runs when another file does "import db"; Python imports a module only one time per process
+_con = sqlite3.connect(DB_PATH) #connection -> opens wg.sqlite, newly built if not existing
+_con.executescript(SCHEMA)  
 _con.close()
 
 
