@@ -2,7 +2,7 @@
 
 Lists (who shares an expense, allergies, ...) are stored as comma-separated text, e.g. "1,3".
 """
-#following code is created by claude AI
+# Idea: our own. Implementation: written with help from Claude (Anthropic, AI).
 
 
 import os                      # Werkzeug Dateien und Ordner 
