@@ -20,14 +20,15 @@ CATEGORIES = ["Groceries", "Household", "Rent & utilities", "Going out", "Travel
 SETTLEMENT = "Settlement"  # money paid back between flatmates: not real spending
 
 st.title("💸 Fair Split")
-names = db.names()
-member_ids = list(names)
-expenses = db.table("SELECT * FROM expenses ORDER BY date DESC, id DESC")
+names = db.names()         # {member id:name} of the current flatmates
+member_ids = list(names)    # just the ids
+expenses = db.table("SELECT * FROM expenses ORDER BY date DESC, id DESC") # newest first
 
 # ---------- who owes whom ----------
+# each expense becomes (who paid, amount in CHF, ids of everyone sharing it); shared_by is stored as text like "1,3"
 bal = logic.balances(member_ids, [(e.payer, e.amount_chf, logic.ids(e.shared_by)) for e in expenses.itertuples()])
 transfers = logic.settle(bal)
-spending = expenses[expenses["category"] != SETTLEMENT]
+spending = expenses[expenses["category"] != SETTLEMENT] # charts only count real spending, not paying each other back
 
 c1, c2 = st.columns(2)
 c1.metric("Spent together", f"CHF {spending['amount_chf'].sum():,.2f}", border=True)
@@ -39,9 +40,11 @@ if not transfers:
     st.caption("All settled up. 🎉")
 for i, (frm, to, value) in enumerate(transfers):
     a, b = st.columns([3, 1])
+    # two key figures at the top: total spent together, and how many transfers are still open
     a.write(f"**{names.get(frm, '?')}** → **{names.get(to, '?')}**: CHF {value:,.2f}")
     if b.button("Paid", key=f"paid-{i}"):
-        # booked like an expense that the debtor paid for the creditor alone: both balances move to zero
+        # booked like an expense that the debtor paid for the creditor alone: both balances move to zero.
+        # Category "Settlement" keeps it out of the spending charts.
         db.run("INSERT INTO expenses (title, category, date, amount, currency, amount_chf, payer, shared_by) "
                "VALUES (?, ?, ?, ?, 'CHF', ?, ?, ?)",
                (f"{names[frm]} paid back {names[to]}", SETTLEMENT, date.today().isoformat(), value, value, frm, str(to)))
@@ -57,7 +60,8 @@ with st.expander("➕ New expense", expanded=expenses.empty):
     a, b = st.columns(2)
     category = a.selectbox("Category", CATEGORIES)
     day = b.date_input("Date", value=date.today(), max_value=date.today(), format="DD.MM.YYYY")
-    rate = None
+    rate = None # stays None if the API call fails -> the Save button below stays blocked
+    # any problem (no internet, API down, unexpected answer) lands in "except": we warn instead of crashing the page
     try:
         rate = fx.rate_to_chf(currency, day.isoformat())  # the ECB rate of the expense's day
         if currency != "CHF":  # show the conversion right away, before saving
@@ -67,15 +71,17 @@ with st.expander("➕ New expense", expanded=expenses.empty):
         st.warning("Couldn't load the exchange rate right now. Try again later or enter it in CHF.")
     payer = st.selectbox("Paid by", member_ids, format_func=names.get)
     shared_by = st.multiselect("Split between", member_ids, default=member_ids, format_func=names.get)
+    # disabled while no rate is loaded, so an expense can never be saved without a CHF value
     if st.button("Save", type="primary", disabled=rate is None):
         if not amount or not shared_by:
             st.error("Please enter an amount and choose at least one person.")
         else:
-            # convert ONCE, at the rate of the expense's day, and store the CHF value
+            # convert ONCE, at the rate of the expense's day, and store the CHF value (rounded to Rappen).
+            # Old expenses therefore keep their value even if the exchange rate moves later.
             db.run("INSERT INTO expenses (title, category, date, amount, currency, amount_chf, payer, shared_by) "
                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                    (title.strip() or "Expense", category, day.isoformat(), amount, currency, round(amount * rate, 2),
-                    payer, ",".join(map(str, shared_by))))
+                    payer, ",".join(map(str, shared_by)))) # sharer ids stored as one text, e.g. "1,3"
             st.session_state["form_n"] += 1
             st.rerun()
 
@@ -93,6 +99,7 @@ with st.expander("📊 Charts & balances"):
             totals = spending.groupby("category")["amount_chf"].sum().sort_values(ascending=False)
             st.dataframe(totals.rename("CHF").round(2))
 
+    # "Former flatmate": someone who moved out can still have an open balance
     with right:
         st.subheader("Balances")
         st.bar_chart(pd.DataFrame({"Person": [names.get(m, "Former flatmate") for m in bal],
@@ -109,8 +116,10 @@ with st.expander("🧾 All expenses"):
         who = ", ".join(names.get(m, "?") for m in logic.ids(e.shared_by))
         a.write(f"**{e.title}** · {e.category} · {e.date}  \n{names.get(e.payer, '?')} paid for {who}")
         b.markdown(f"**CHF {e.amount_chf:,.2f}**")
-        if e.currency != "CHF":  # paid in another currency: show what was paid and the rate used
+        if e.currency != "CHF":  # paid in another currency: show the original amount and the rate used
+            # the rate is recalculated from the two stored amounts, not fetched from the API again
             b.caption(f"{e.currency} {e.amount:,.2f} · 1 {e.currency} = {e.amount_chf / e.amount:.4f} CHF")
+        # deleting also works for settlements: that transfer then shows up as open again    
         if c.button("✕", key=f"del-{e.id}", help="Delete"):
             db.run("DELETE FROM expenses WHERE id = ?", (e.id,))
             st.rerun()
