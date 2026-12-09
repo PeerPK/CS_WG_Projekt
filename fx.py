@@ -6,7 +6,7 @@ import streamlit as st
 CURRENCIES = ["CHF", "EUR", "USD", "GBP"]
 
 
-@st.cache_data(ttl=6 * 3600)  # function for conversion only updated once a day
+@st.cache_data(ttl=6 * 3600)  # function for conversion updated every 6 hours
 def rate_to_chf(currency: str, day: str) -> float:
     """How many CHF one unit of `currency` was worth on `day` (ECB reference rate)."""
     if currency == "CHF":
