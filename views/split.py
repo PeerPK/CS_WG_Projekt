@@ -1,6 +1,12 @@
 """Fair Split: enter expenses, see where the money goes, who owes whom, and settle up."""
 # Idea: our own. Implementation: written with help from Claude (Anthropic, AI).
 
+# How this page works:
+#   1. load all expenses from the database (amounts are already stored in CHF)
+#   2. logic.balances(): how much each flatmate is up (+) or down (-)
+#   3. logic.settle(): turn the balances into a short list of "A pays B x CHF"
+#   4. show those transfers, a form for new expenses, charts and the full list
+
 from datetime import date
 
 import pandas as pd
