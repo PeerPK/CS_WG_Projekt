@@ -10,7 +10,7 @@ import logic
 
   # stored value in the database -> text shown in the app
 DIETS = {"any": "Eats everything", "pesce": "Pescatarian", "veg": "Vegetarian", "vegan": "Vegan"}
-# spelled like the allergens in recipes -> logic.blockers compares them
+  # spelled like the allergens in recipes -> logic.blockers compares them
 ALLERGIES = ["Gluten", "Lactose", "Egg", "Nuts", "Soy", "Fish", "Shellfish", "Sesame"]
 CUISINES = ["italian", "asian", "indian", "middle eastern", "mexican", "german", "mediterranean", "french",
             "american", "african"]
