@@ -1,4 +1,4 @@
-"""Exchange rates from the European Central Bank, via the free Frankfurter API (JSON,)."""
+"""Exchange rates from the European Central Bank, via the free Frankfurter API (JSON)."""
 # Code written alone and tested and improved with help from Claude AI (Anthropic)
 
 import requests
