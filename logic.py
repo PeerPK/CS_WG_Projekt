@@ -29,20 +29,27 @@ def balances(member_ids, expenses) -> dict:
 
 def settle(bal: dict) -> list[tuple]:
     """Few transfers that bring every balance to zero: the biggest debtor pays the biggest creditor, repeat.
-    Returns (from, to, amount) tuples."""
-    creditors = sorted([[m, v] for m, v in bal.items() if v > 0.005], key=lambda x: -x[1])
-    debtors = sorted([[m, -v] for m, v in bal.items() if v < -0.005], key=lambda x: -x[1])
-    transfers, i, j = [], 0, 0
-    while i < len(debtors) and j < len(creditors):
+    Returns (from, to, amount) tuples.
+
+    This is a greedy method: simple and usually needs few transfers, but it does not guarantee
+    the smallest possible number of transfers (finding that is a much harder problem).
+    Example: A +20, B -10, C -10 -> B pays A 10, C pays A 10.
+    """
+    # 0.005 = half a Rappen: dividing (e.g. 10 / 3) leaves tiny leftovers from decimal rounding,
+    # which we treat as zero so nobody gets a "CHF 0.00" transfer
+    creditors = sorted([[m, v] for m, v in bal.items() if v > 0.005], key=lambda x: -x[1])  # get money back, biggest first
+    debtors = sorted([[m, -v] for m, v in bal.items() if v < -0.005], key=lambda x: -x[1])  # owe money (as positive numbers), biggest first
+    transfers, i, j = [], 0, 0  # i = current debtor, j = current creditor
+    while i < len(debtors) and j < len(creditors):  # until one side is used up
         pay = min(debtors[i][1], creditors[j][1])  # as much as both sides allow
         transfers.append((debtors[i][0], creditors[j][0], round(pay, 2)))
         debtors[i][1] -= pay
         creditors[j][1] -= pay
         if debtors[i][1] < 0.005:   # this debtor is done, move on to the next
             i += 1
-        if creditors[j][1] < 0.005:
+        if creditors[j][1] < 0.005:  # this creditor is fully paid back, move on to the next
             j += 1
-    return [t for t in transfers if t[2] >= 0.01]
+    return [t for t in transfers if t[2] >= 0.01]  # drop transfers below 1 Rappen
 
 
 # ---------- Cleaning rota ----------
