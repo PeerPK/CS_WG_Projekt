@@ -44,12 +44,6 @@ def predict(model, X: pd.DataFrame) -> pd.Series:
     # linear model can go below 1 or above 10
     return pd.Series(model.predict(X), index=X.index).clip(1, 10)
 
-# Idea: our own. Implementation: written with help from Claude.
-def weights(model, X: pd.DataFrame) -> pd.Series:
-    """Weight per feature with readable labels, for the chart in cooking.py."""
-    def label(col):
-        return col.replace("cuisine_", "cuisine: ").replace("diet_", "diet: ").replace("tag_", "tag: ")
-    return pd.Series(model.coef_, index=[label(c) for c in X.columns]).sort_values()
 
 # Written by us; Claude only used for error checking and tidying up the comments.
 def explain(model, X: pd.DataFrame, k: int = 3) -> tuple[list, list]:
