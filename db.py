@@ -2,23 +2,22 @@
 
 Lists (who shares an expense, allergies, ...) are stored as comma-separated text, e.g. "1,3".
 """
-#following code is created by claude AI
+# Idea: our own. Implementation: written with help from Claude (Anthropic, AI).
+
+  # Only  file talking to wg.sqlite, all pages call run(), table(), members() or names() from here
+
+import os                   
+import sqlite3                 # Database
+
+import pandas as pd            # tabletool -> raturns as panda tables 
 
 
-import os                      # Werkzeug Dateien und Ordner 
-import sqlite3                 # Datenbank
-
-import pandas as pd            # Tabellenwerkzueg, pd als Abkürzung
-
-# Where the database file lives: next to this file, unless the environment variable WG_DB says otherwise.
-# os.path.abspath(__file__) = full path of db.py, dirname = its folder.
+  # path to wg.sqlite: always in the same folder as db.py
 DB_PATH = os.environ.get("WG_DB", os.path.join(os.path.dirname(os.path.abspath(__file__)), "wg.sqlite"))
 
-# The structure of all tables (SQL). "IF NOT EXISTS" makes it safe to run this on every start:
-# existing tables and their data are left alone. Text after -- is an SQL comment.
-# INTEGER PRIMARY KEY AUTOINCREMENT = sqlite gives every new row a unique number (1, 2, 3, ...) by itself.
-# """ Text merhere Zeilen 
 
+  # IF NOT EXISTS: build a table only if it is missing, so existing data stays when the app restarts.
+  # AUTOINCREMENT: the database numbers new rows itself (1, 2, 3, ...). Text after -- is an SQL comment.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS members (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -61,40 +60,38 @@ CREATE TABLE IF NOT EXISTS shopping (
 CREATE TABLE IF NOT EXISTS plan (pos INTEGER PRIMARY KEY, recipe TEXT);  -- week plan: pos 0 = Monday, recipe = id
 """
 
-# Tabelle wird einmal geabut, wenn die APp startet
-# (this code runs when another file does "import db"; Python imports a module only once per process)
-_con = sqlite3.connect(DB_PATH) #connection -> öffnet wg.sqlite, gibt es sie nicht wird soe angelegt
-_con.executescript(SCHEMA)  # executescript führt mehreree SQL statements gleichzeitgig aus 
+  # once at start: open wg.sqlite (created if missing), build the tables, close
+_con = sqlite3.connect(DB_PATH) #connection -> opens wg.sqlite, newly built if not existing
+_con.executescript(SCHEMA)  
 _con.close()
 
 
 def run(sql: str, params=()) -> None:
     """Run a statement that changes data (INSERT, UPDATE, DELETE)."""
-    # Usage: run("DELETE FROM shopping WHERE id = ?", (5,)) -> each ? is filled with a value from params.
+      # The pages pass the SQL command in
     # Never build SQL by gluing user input into the string: the ? placeholders prevent SQL injection.
-    con = sqlite3.connect(DB_PATH)     # verbinden mit DB 
-    con.execute(sql, params)           # Befehl ausführen
-    con.commit()                       # Befehl endgültig Speichern
-    con.close()                        # Verbindung trennen
+    con = sqlite3.connect(DB_PATH)     # open wg.sqlite
+    con.execute(sql, params)           
+    con.commit()                       # save for good, without it the change is lost
+    con.close()                        
 
 
 def table(sql: str, params=()) -> pd.DataFrame:
     """Run a SELECT and get the result as a pandas DataFrame."""
-    # A DataFrame is a table in Python: columns can be accessed like df["name"], rows filtered like
-    # df[df["category"] == "Groceries"]. The views use it for charts, sums and filters.
+      # The pages use the result for lists, charts, sums and filters.
     con = sqlite3.connect(DB_PATH)
-    result = pd.read_sql_query(sql, con, params=params)     #output als komplette Tabelle
+    result = pd.read_sql_query(sql, con, params=params)     # output as table
     con.close()
     return result
 
 
 def members() -> pd.DataFrame:
     """All flatmates, in the order they were added (= order of the cleaning rota)."""
-    return table("SELECT * FROM members ORDER BY id")
+    return table("SELECT * FROM members ORDER BY id")       # ask table for flatmates 
+    
 
 
 def names() -> dict:
     """{member id: name}, used everywhere to show names instead of ids."""
     m = members()
-    # zip pairs the two columns element by element: (1, "Oskar"), (2, "Peer"), ... -> dict {1: "Oskar", ...}
-    return dict(zip(m["id"], m["name"]))
+    return dict(zip(m["id"], m["name"]))   # pairs the columns -> 1: Oskar, 2: Bene ...
